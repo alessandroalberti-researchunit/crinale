@@ -1,0 +1,92 @@
+/* Token di design (D15). Palette della spec, sezione 6. I contrasti sono ricalcolati da tests/test_build.py.
+   Il tema segue prefers-color-scheme e si forza senza JavaScript con i radio #theme-light e #theme-dark.
+   Con JavaScript la scelta è ricordata nel browser (js/early.js, attributo data-theme finché i radio non sono ripristinati). */
+:root {
+  color-scheme: light;
+  /* tema:chiaro */
+  --bg: #F6F3EC;
+  --surface: #EEE9DD;
+  --ink: #16202A;
+  --ink-2: #4A5560;
+  --rule: #D3CCBB;
+  --grain: #E6E0D2;
+  --map-dot: #B4AD9B;
+  --c-interne: #A2432A;
+  --c-migrazioni: #0F6B6B;
+  --c-elezioni: #3B3F9E;
+  --c-politica: #7A2E5C;
+  --c-foresight: #7A5200;
+  /* fine */
+  /* inchiostro: solo la tela, mai il testo */
+  --l-ink: #75707F; --l-ink-b: #2F4261;
+  --l-interne: #B5583A; --l-interne-b: #8E4A3A;
+  --l-migrazioni: #4F7F74; --l-migrazioni-b: #3B6478;
+  --l-elezioni: #7A74A0; --l-elezioni-b: #454C78;
+  --l-politica: #A3566F; --l-politica-b: #6B4766;
+  --l-foresight: #C99A45; --l-foresight-b: #A8692F;
+
+  --font-display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-text: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-mono: "Cascadia Mono", "SF Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --page: 78rem;
+  --head-h: 3.75rem;
+  --accent: var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(#theme-light:checked)):not([data-theme="light"]) {
+    color-scheme: dark;
+    /* tema:scuro */
+    --bg: #0E141B;
+    --surface: #161E28;
+    --ink: #E8E4DA;
+    --ink-2: #A9B2BC;
+    --rule: #2B3644;
+    --grain: #172029;
+    --map-dot: #3D4A59;
+    --c-interne: #F08A6B;
+    --c-migrazioni: #4FC3C3;
+    --c-elezioni: #9AA0FF;
+    --c-politica: #E08BBE;
+    --c-foresight: #F2B84B;
+    /* fine */
+    /* inchiostro: solo la tela, mai il testo */
+    --l-ink: #A79FB3; --l-ink-b: #8FA3BF;
+    --l-interne: #D08B6C; --l-interne-b: #B5705E;
+    --l-migrazioni: #8DB5A6; --l-migrazioni-b: #7FA3B5;
+    --l-elezioni: #B0A8C9; --l-elezioni-b: #8C92B8;
+    --l-politica: #CC8FA0; --l-politica-b: #A583A3;
+    --l-foresight: #DDBB78; --l-foresight-b: #C58F57;
+  }
+}
+
+:root:has(#theme-dark:checked), :root[data-theme="dark"] {
+  color-scheme: dark;
+  /* tema:scuro */
+  --bg: #0E141B;
+  --surface: #161E28;
+  --ink: #E8E4DA;
+  --ink-2: #A9B2BC;
+  --rule: #2B3644;
+  --grain: #172029;
+  --map-dot: #3D4A59;
+  --c-interne: #F08A6B;
+  --c-migrazioni: #4FC3C3;
+  --c-elezioni: #9AA0FF;
+  --c-politica: #E08BBE;
+  --c-foresight: #F2B84B;
+  /* fine */
+  /* inchiostro: solo la tela, mai il testo */
+  --l-ink: #A79FB3; --l-ink-b: #8FA3BF;
+  --l-interne: #D08B6C; --l-interne-b: #B5705E;
+  --l-migrazioni: #8DB5A6; --l-migrazioni-b: #7FA3B5;
+  --l-elezioni: #B0A8C9; --l-elezioni-b: #8C92B8;
+  --l-politica: #CC8FA0; --l-politica-b: #A583A3;
+  --l-foresight: #DDBB78; --l-foresight-b: #C58F57;
+}
+
+[data-color="interne"] { --accent: var(--c-interne); }
+[data-color="migrazioni"] { --accent: var(--c-migrazioni); }
+[data-color="elezioni"] { --accent: var(--c-elezioni); }
+[data-color="politica"] { --accent: var(--c-politica); }
+[data-color="foresight"] { --accent: var(--c-foresight); }
