@@ -282,13 +282,6 @@ const IMG = {
     for (let i = 0; i < N; i++) { form.move(i, 0, o); form.y[i] = o[1]; }
     return form;
   },
-  metodo(w, h, wide) {
-    const x0 = w * (wide ? 0.6 : 0), x1 = w * 1.03, r = wide ? 13 : 8, top = wide ? 0.24 : 0.14, dy = wide ? 0.18 : 0.075;
-    return free((x0 + x1) / 2, h * (top + dy * 1.5), null, 121, (i, g) => {
-      const k = i % 4, u = g(), mess = [1, 0.5, 0.18, 0][k], loose = g() < mess * 0.45;
-      return { x: x0 + (x1 - x0) * u + (k === 3 ? 0 : gauss(g) * 5 * mess), y: h * (top + dy * k) + Math.sin(u * (9 - k * 1.5) + k) * h * 0.02 * (1.6 - k * 0.45) + gauss(g) * (4 + 34 * mess * (loose ? 1 : 0.28)), r: loose ? r * 0.45 : r, a: loose ? 0.6 : 0.16, c: 0 };
-    });
-  },
   // Impronta fatta di isolinee: identità e cartografia nello stesso disegno.
   chi(w, h, wide) {
     const cx = w * (wide ? 0.8 : 0.5), cy = h * (wide ? 0.52 : 0.27), S = wide ? h * 0.4 : h * 0.16, n = 10, r = S * 0.021, tot = n * (n + 1) / 2;

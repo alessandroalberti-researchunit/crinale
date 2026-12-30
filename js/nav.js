@@ -42,11 +42,17 @@ export function initNav() {
   new ResizeObserver(onScroll).observe(document.querySelector("main"));
   onScroll();
 
-  const menu = document.querySelector(".menu details");
-  if (menu) {
+  // Un collegamento verso una capacità o una scheda ne apre la tendina.
+  // Si usa l'ancora del collegamento: durante lo scorrimento l'indirizzo passa alla sezione corrente.
+  const unfold = hash => { const box = /^#(cap|prj)-[\w-]+$/.test(hash) && document.querySelector(hash + " .tenda"); if (box) box.open = true; };
+  unfold(location.hash);
+  document.addEventListener("click", e => { const a = e.target.closest('a[href^="#cap-"], a[href^="#prj-"]'); if (a) unfold(a.hash); });
+
+  for (const menu of document.querySelectorAll(".menu details, .settings")) {
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
     });
+    menu.addEventListener("focusout", e => { if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false; });
     document.addEventListener("click", e => {
       if (menu.open && (!menu.contains(e.target) || e.target.closest("a"))) menu.open = false;
     });

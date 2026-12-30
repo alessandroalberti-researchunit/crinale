@@ -9,7 +9,7 @@ import { N, buildForms, clamp, rng } from "./scenes.js";
 const DRY_MAX = 24, FLOATS = 5, GRAINS = 48;  // granelli al massimo per goccia
 const MORPH = 1, PULSE = 3.4;  // secondi: durata della trasformazione, periodo della pulsazione
 const TOKENS = ["ink", "interne", "migrazioni", "elezioni", "politica", "foresight"].flatMap(k => ["l-" + k, "l-" + k + "-b"]);
-const DRY = "h1, h2, h3.sub, .eyebrow, .lede, .transparency, .start, .blk, .entry, .hub__row, .demo, .card, .cap, .toggle, .contact li, .foot";
+const DRY = "h1, h2, h3.sub, .eyebrow, .lede, .transparency, .start, .blk, .entry, .hub__row, .demo, .card, .cap, .names summary, .tenda__testo, .voci > div, .contact li, .foot";
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 
@@ -112,7 +112,7 @@ export function initStage() {
     });
     bands = sections.map((sec, i) => [i ? top(sec) : -1e9, top(sec.querySelector(i ? ".sec__head" : ".sec__rest"))]);
     const range = document.createRange();
-    rects = [...document.querySelectorAll(DRY)].map(el => {
+    rects = [...document.querySelectorAll(DRY)].filter(el => !el.checkVisibility || el.checkVisibility()).map(el => {
       let b = el.getBoundingClientRect();
       if (!el.matches(".demo, .card, .transparency")) { range.selectNodeContents(el); b = range.getBoundingClientRect(); }
       return { x: b.left + b.width / 2, y: b.top + y0 + b.height / 2, w: b.width / 2, h: b.height / 2 };
@@ -235,6 +235,9 @@ export function initStage() {
   rebuild(); fresh = true;
   if (!location.hash && window.scrollY < 10 && !still()) intro = 0;
   new ResizeObserver(() => { measure(); request(); }).observe(document.querySelector("main"));
+  // una tendina può aprirsi senza cambiare l'altezza della pagina: la polvere va comunque scostata dal testo
+  const clear = () => { measure(); request(); };
+  document.addEventListener("toggle", () => { clear(); setTimeout(clear, 320); }, true);
   window.addEventListener("resize", rebuild, { passive: true });
   window.addEventListener("scroll", () => { if (window.scrollY > h * 0.1) intro = 1; request(); }, { passive: true });
   window.addEventListener("pointermove", e => {
@@ -276,7 +279,7 @@ export function initStage() {
     seen.unobserve(target);
     if (!still() && boundingClientRect.top > h * 0.6) target.animate([{ opacity: 0, filter: "blur(9px)", translate: "0 34px" }, { opacity: 1, filter: "blur(0)", translate: "0 0" }], { duration: 425, easing: "cubic-bezier(.2,.7,.2,1)" });
   }), { threshold: 0 });
-  document.querySelectorAll("main :is(h2, .lede, .blk, .entry, .hub__row, .demo, .card, .cap, .contact li)").forEach(el => seen.observe(el));
+  document.querySelectorAll("main :is(h2, .lede, .blk, .entry, .hub__row, .demo, .card, .cap, .names li, .contact li)").forEach(el => seen.observe(el));
 
   return {
     stats: () => ({ ms: cost.reduce((s, v) => s + v, 0) / (cost.length || 1), n: cost.length, quality }),
