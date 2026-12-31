@@ -41,6 +41,8 @@ a:hover { color: var(--accent); }
 }
 .brand { font: 700 1.25rem/1 var(--font-display); letter-spacing: -0.02em; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; margin-right: auto; }
 .brand__mark { width: 1.5rem; height: 1rem; background: var(--ink); clip-path: polygon(0 100%, 30% 25%, 46% 55%, 68% 0, 100% 100%); }
+.brand__mark { flex: none; }
+.brand__sub { display: block; margin-top: 0.2rem; font: 500 0.75rem/1.2 var(--font-display); letter-spacing: 0; color: var(--ink-2, inherit); }
 .menu > ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: center; }
 .menu a, .menu summary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font: 600 0.9375rem/1.2 var(--font-display); text-decoration: none; cursor: pointer; }
 .menu a:hover, .menu summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
@@ -222,6 +224,8 @@ figcaption { margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var
   .contact li { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
   .top { gap: 0 0.6rem; padding-top: 0.25rem; padding-bottom: 0.25rem; }
   .brand { padding: 0.25rem 0; font-size: 1.125rem; }
+  .brand { flex: 1 1 0; min-width: 0; }
+  .brand__sub { font-size: 0.6875rem; }
   .lang { padding: 0.35rem 0.1rem; }
   .theme label { padding: 0.35rem 0.45rem; }
   .menu a, .menu summary { min-height: 2.5rem; }
