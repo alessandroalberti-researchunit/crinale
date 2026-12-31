@@ -255,14 +255,46 @@ const IMG = {
     for (let k = 0; k < 9; k++) { const b = nodes[k % 3], q = k * 2.1; nodes.push([b[0] + S * 0.15 * Math.cos(q), b[1] + S * 0.13 * Math.sin(q), S * 0.014, 0]); }
     return web(w * 0.19, h * 0.45, "politica", 83, nodes, [[0, 1], [1, 2], [2, 0], ...Array.from({ length: 9 }, (_, k) => [k % 3, k + 3])], wide ? 8 : 5, 0.6);
   },
-  // Cono dei futuri: dal presente si aprono traiettorie sempre più larghe.
+  // Albero dei futuri: dal tronco, il presente, una corrente si divide in rami che arrivano ai bordi dello schermo.
+  // Ogni goccia percorre la strada di un ramo, dal tronco alla punta: tanti futuri dallo stesso punto di partenza.
   foresight(w, h, wide) {
-    const x0 = w * (wide ? 0.56 : 0.06), x1 = w * 1.03, cy = h * (wide ? 0.52 : 0.27), H = h * (wide ? 0.4 : 0.15), n = 9, r = wide ? 8 : 5;
-    return free(x0 + (x1 - x0) * 0.4, cy, "foresight", 91, (i, g) => {
-      if (i % 9 === 0) { const [dx, dy] = disc(g, r * 3.4); return { x: x0 + dx, y: cy + dy, r: r * 1.8, a: 0.12, c: 0 }; }
-      const b = i % n - (n - 1) / 2, u = Math.pow(g(), 0.8), fork = u > 0.55 ? (g() < 0.5 ? -1 : 1) * (u - 0.55) ** 1.4 * 0.42 : 0;
-      return { x: x0 + (x1 - x0) * u, y: cy + H * ((b / 4) * u ** 1.35 + fork) + Math.sin(u * 9 + b) * 5 + gauss(g) * 1.4, r: r * (1.25 - 0.3 * u), a: 0.32, c: u };
+    const rnd = rng(97), P = ([x, y]) => [x * w, y * h], S = wide ? h : Math.min(h * 0.5, w * 0.95), n = wide ? 30 : 36, SEG = 14;
+    const base = P(wide ? [0.79, 1.02] : [0.5, 0.5]), knot = P(wide ? [0.785, 0.69] : [0.5, 0.385]);
+    // punte per gruppi: su computer il secondo sale a destra del titolo e gli passa sopra
+    const rim = (wide ? [[[0.69, 0.65], [0.64, 0.57], [0.63, 0.47], [0.67, 0.4]], [[0.17, 0.2], [0.2, 0.14], [0.34, 0.11], [0.5, 0.1]], [[0.58, 0.1], [0.7, 0.1], [0.8, 0.1]], [[0.86, 0.1], [0.98, 0.12], [1.05, 0.24]], [[1.05, 0.34], [1.05, 0.52], [1.04, 0.72]]]
+      : [[[-0.05, 0.44], [-0.05, 0.36], [-0.05, 0.27], [0.03, 0.19], [0.18, 0.15], [0.35, 0.14], [0.5, 0.135], [0.65, 0.14], [0.82, 0.15], [0.97, 0.19], [1.05, 0.27], [1.05, 0.36], [1.05, 0.44]]]).map(g => g.map(P));
+    const end = v => { const z = clamp(v, 0, 0.9999) * rim.length, G = rim[Math.floor(z)], q = (z % 1) * (G.length - 1), k = Math.floor(q); return [0, 1].map(m => G[k][m] + (G[k + 1][m] - G[k][m]) * (q - k)); };
+    const tips = Array.from({ length: n }, (_, k) => { const e = end((k + 0.2 + 0.6 * rnd()) / n), s = 0.8 + 0.2 * rnd(); return [0, 1].map(m => knot[m] + (e[m] - knot[m]) * s); });
+    // i rami vicini condividono la strada: prima in gruppi di sei, poi di tre, infine da soli
+    const node = (k, size, f) => { const g = Math.floor(k / size) * size, list = tips.slice(g, g + size), r = rng(1000 * size + g), a = [0, 1].map(m => list.reduce((s, q) => s + q[m], 0) / list.length); const up = wide ? clamp((w * 0.62 - a[0]) / (w * 0.4)) * 1.3 : 0; return [knot[0] + (a[0] - knot[0]) * f ** (1 + up) + (r() - 0.5) * S * 0.05, knot[1] + (a[1] - knot[1]) * (up ? 1 - (1 - f) ** (1 + up) : f * 1.12) + (r() - 0.5) * S * 0.05]; };
+    const spline = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
+    const roads = tips.map((tip, k) => {
+      const K = [base, knot, node(k, 6, 0.26), node(k, 6, 0.44), node(k, 3, 0.68), tip], T = [0.028, 0.02, 0.011, 0.0065, 0.0036, 0.0012].map(v => v * S), pts = [];
+      for (let q = 0; q < 5; q++) for (let s = 0; s < SEG; s++) { const u = s / SEG, near = [K[Math.max(0, q - 1)], K[q], K[q + 1], K[Math.min(5, q + 2)]]; pts.push([spline(...near.map(v => v[0]), u), spline(...near.map(v => v[1]), u), T[q] + (T[q + 1] - T[q]) * u]); }
+      pts.push([...tip, T[5]]);
+      const L = [0]; for (let q = 1; q < pts.length; q++) L.push(L[q - 1] + Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]));
+      return { pts, L };
     });
+    const flow = Math.round(N * 0.93), r = Math.max(3, S * (wide ? 0.0074 : 0.006)), u0 = Float32Array.from({ length: flow }, () => rnd()), off = Float32Array.from({ length: flow }, () => rnd() * 2 - 1), pace = Float32Array.from({ length: n }, () => 0.022 + 0.014 * rnd());
+    const at = (i, t, o) => {
+      const k = i % n, { pts, L } = roads[k], v = ((u0[i] + t * pace[k]) % 1) ** 0.62 * L[L.length - 1];  // veloce nel tronco, più lenta verso le punte
+      let lo = 0, hi = L.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= v) lo = m; else hi = m; }
+      const f = (v - L[lo]) / (L[hi] - L[lo] || 1), [ax, ay, ta] = pts[lo], [bx, by, tb] = pts[hi], l = Math.hypot(bx - ax, by - ay) || 1, far = v / L[L.length - 1];
+      const d = off[i] * (ta + (tb - ta) * f) + far * far * S * 0.007 * Math.sin(t * 0.7 + k * 0.9 + far * 5);
+      o[0] = ax + (bx - ax) * f - ((by - ay) / l) * d; o[1] = ay + (by - ay) * f + ((bx - ax) / l) * d;
+      return far;
+    };
+    // la quota s lega ogni goccia al suo percorso anche dopo il riordino; le altre formano le foglie in punta
+    const o = [0, 0], tint = k => [0, VERDE, 0, 3.85, 0, VERDE][k % 6];
+    const f = free(knot[0], knot[1], "foresight", 98, (i, g) => {
+      if (i < flow) { at(i, 0, o); return { x: o[0], y: o[1], r: r * (0.85 + 0.3 * g()), a: wide ? 0.62 : 0.5, c: 0.1 + 0.9 * ((i % n) * 0.618 % 1) ** 1.5, s: i + 1 }; }
+      const k = i % n, [x, y] = tips[k];
+      return { x: x + gauss(g) * S * 0.009, y: y + gauss(g) * S * 0.008, r: r * (0.9 + 0.7 * g()), a: 0.6, c: 1, g: tint(k), s: -1 - k };
+    });
+    f.hop = S * 0.4;
+    f.move = (i, t, o) => { const s = f.s[i]; if (s > 0) at(s - 1, t, o); else { const k = -1 - s, d = S * 0.007 * Math.sin(t * 0.7 + k * 0.9 + 5); o[0] = f.x[i] + d * 0.6; o[1] = f.y[i] + d; } };
+    return f;
   },
   foresight2(w, h, wide) {
     const cx = w * (wide ? 0.86 : 0.5), cy = h * (wide ? 0.52 : 0.27), d = (wide ? h * 0.17 : h * 0.075), R = d * 0.62, r = R * 0.3;
