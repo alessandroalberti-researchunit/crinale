@@ -11,7 +11,7 @@ const MORPH = 1, PULSE = 3.4;  // secondi: durata della trasformazione, periodo 
 const TOKENS = ["ink", "interne", "migrazioni", "elezioni", "politica", "foresight", "acqua", "verde", "ametista"].flatMap(k => ["l-" + k, "l-" + k + "-b"]);
 // Pigmenti oltre ai due colori della forma: verde, ocra, terra di Siena, ametista, malachite. Parte intera = pigmento, decimali = forza.
 const PIGMENTS = ["verde", "foresight", "interne", "ametista", "migrazioni"];
-const DRY = "h1, h2, h3.sub, .eyebrow, .lede, .transparency, .start, .blk, .entry, .hub__row, .demo, .card, .cap, .names summary, .tenda__testo, .voci > div, .contact li, .foot";
+const DRY = "h1, h2:not(:has(.riga)), h2 .riga, h3.sub, .eyebrow, .lede, .transparency, .start, .blk, .entry, .hub__row, .demo, .card, .cap, .names summary, .tenda__testo, .voci > div, .contact li, .foot";
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 
@@ -160,7 +160,7 @@ export function initStage() {
         const dx = x - pointer.x, dy = y - pointer.y, q = dx * dx + dy * dy;
         if (q < 4600) { const k = Math.exp(-q / 1000), l = Math.sqrt(q) + 1; x += (dx / l) * 22 * k + pointer.vx * 20 * k; y += (dy / l) * 22 * k + pointer.vy * 20 * k; }
       }
-      const k = fresh || !live || (b.move && (Math.abs(x - px[i]) > w * 0.6 || Math.abs(y - py[i]) > (b.hop || 1e9))) ? 1 : 1 - Math.exp(-dt * lag[i] * (opening ? 2.4 : morph < 1 ? 2 : 1));
+      const k = fresh || !live || (b.move && (Math.abs(x - px[i]) > (b.hopx || w * 0.6) || Math.abs(y - py[i]) > (b.hop || 1e9))) ? 1 : 1 - Math.exp(-dt * lag[i] * (opening ? 2.4 : morph < 1 ? 2 : 1));
       px[i] += (x - px[i]) * k; py[i] += (y - py[i]) * k;
       // Pulsazione: un'onda attraversa la forma, più rapida a gonfiarsi che a distendersi.
       const beat = drift * (1 - swirl) * (Math.exp(1.2 * Math.sin(clock * 6.2832 / PULSE - (bx + by * 0.6) / S * 2.2)) - 1);

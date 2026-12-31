@@ -377,28 +377,33 @@ const IMG = {
     for (let k = 0; k < 9; k++) { const b = nodes[k % 3], q = k * 2.1; nodes.push([b[0] + S * 0.15 * Math.cos(q), b[1] + S * 0.13 * Math.sin(q), S * 0.014, 0]); }
     return web(w * 0.19, h * 0.45, "politica", 83, nodes, [[0, 1], [1, 2], [2, 0], ...Array.from({ length: 9 }, (_, k) => [k % 3, k + 3])], wide ? 8 : 5, 0.6);
   },
-  // Delta dei futuri: un fiume entra dall'alto, il presente, e si divide in canali che scendono verso il basso.
+  // Delta dei futuri: un fiume nasce a sinistra, il presente, e si divide in canali che corrono in orizzontale verso destra.
   // Ogni goccia percorre un canale fino alla foce: tanti futuri dallo stesso punto di partenza. Fra i canali, sabbia ed erba.
   foresight(w, h, wide) {
     const rnd = rng(97), P = ([x, y]) => [x * w, y * h], S = wide ? h : Math.min(h * 0.5, w * 0.95), n = 30, SEG = 14;
-    const base = P(wide ? [0.8, -0.04] : [0.56, 0.06]), knot = P(wide ? [0.765, 0.27] : [0.5, 0.2]);
-    const rim = (wide ? [[0.36, 1.03], [0.47, 1.05], [0.56, 1.04], [0.65, 1.05], [0.75, 1.05], [0.85, 1.05], [0.95, 1.05], [1.04, 1.0], [1.06, 0.84], [1.06, 0.68]]
-      : [[-0.05, 0.38], [-0.05, 0.45], [0.06, 0.49], [0.22, 0.505], [0.38, 0.51], [0.54, 0.51], [0.7, 0.505], [0.86, 0.5], [0.98, 0.48], [1.05, 0.44], [1.05, 0.37]]).map(P);
+    const base = P(wide ? [0.44, 0.52] : [-0.06, 0.25]), knot = P(wide ? [0.55, 0.45] : [0.2, 0.28]);
+    const rim = (wide ? [[0.92, 1.05], [1.0, 1.02], [1.05, 0.93], [1.06, 0.8], [1.06, 0.65], [1.06, 0.5], [1.06, 0.36], [1.06, 0.22], [1.04, 0.1], [0.94, 0.03]]
+      : [[0.66, 0.5], [0.84, 0.51], [1.02, 0.49], [1.06, 0.42], [1.06, 0.34], [1.06, 0.27], [1.06, 0.2], [1.03, 0.13], [0.86, 0.1], [0.68, 0.1]]).map(P);
     const end = v => { const q = clamp(v, 0, 0.9999) * (rim.length - 1), k = Math.floor(q); return [0, 1].map(m => rim[k][m] + (rim[k + 1][m] - rim[k][m]) * (q - k)); };
-    const tips = Array.from({ length: n }, (_, k) => { const e = end((k + 0.2 + 0.6 * rnd()) / n), s = 0.93 + 0.07 * rnd(); return [0, 1].map(m => knot[m] + (e[m] - knot[m]) * s); });
-    // i canali vicini condividono la strada: prima in gruppi di sei, poi di tre, infine da soli
-    const node = (k, size, f) => { const g = Math.floor(k / size) * size, list = tips.slice(g, g + size), r = rng(1000 * size + g), a = [0, 1].map(m => list.reduce((s, q) => s + q[m], 0) / list.length); const up = wide ? clamp((w * 0.66 - a[0]) / (w * 0.3)) * 1.3 : 0; return [knot[0] + (a[0] - knot[0]) * f ** (1 + up) + (r() - 0.5) * S * 0.09, knot[1] + (a[1] - knot[1]) * (up ? 1 - (1 - f) ** (1 + up) : f * 1.12) + (r() - 0.5) * S * 0.05]; };
+    const tips = Array.from({ length: n }, (_, k) => { const e = end(((k + rnd()) / n) ** 0.85), s = 0.84 + 0.16 * rnd(); return [0, 1].map(m => knot[m] + (e[m] - knot[m]) * s); });
+    // i canali vicini condividono la strada in gruppi disuguali, che si dividono a distanze diverse: un ramo principale e altri minori
+    const BIG = [0, 3, 14, 18, 27, n], SMALL = [0, 1, 3, 7, 9, 14, 16, 18, 21, 26, 27, n];
+    const span = (k, cuts) => { const g = cuts.findLastIndex(c => c <= k); return [cuts[g], cuts[g + 1]]; };
+    const node = (k, cuts, f) => { const [lo, hi] = span(k, cuts), list = tips.slice(lo, hi), r = rng(1000 * cuts.length + lo), a = [0, 1].map(m => list.reduce((s, q) => s + q[m], 0) / list.length), g = f * (0.72 + 0.56 * r()); return [knot[0] + (a[0] - knot[0]) * g * 1.1 + (r() - 0.5) * S * 0.07, knot[1] + (a[1] - knot[1]) * g ** 1.1 + (r() - 0.5) * S * 0.13]; };
+    // anse: la stessa deformazione vale per tutti i canali, così quelli che corrono insieme restano insieme
+    const bend = ([x, y, v]) => { const p = x / S, q = y / S; return [x + S * 0.03 * Math.sin(q * 10 + 2), y + S * (0.04 * Math.sin(p * 8 + 0.6) + 0.018 * Math.sin(p * 19 + q * 7)), v]; };
     const spline = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
     const roads = tips.map((tip, k) => {
-      const K = [base, knot, node(k, 6, 0.26), node(k, 6, 0.44), node(k, 3, 0.68), tip], T = [0.042, 0.034, 0.02, 0.0125, 0.0085, 0.0065].map(v => v * S), pts = [];
+      const K = [base, knot, node(k, BIG, 0.24), node(k, BIG, 0.42), node(k, SMALL, 0.66), tip], wd = c => { const [lo, hi] = span(k, c); return Math.sqrt(hi - lo); }, T = [0.044, 0.036, 0.0085 * wd(BIG), 0.0056 * wd(BIG), 0.0052 * wd(SMALL), 0.006].map(v => v * S), pts = [];
       for (let q = 0; q < 5; q++) for (let s = 0; s < SEG; s++) { const u = s / SEG, near = [K[Math.max(0, q - 1)], K[q], K[q + 1], K[Math.min(5, q + 2)]]; pts.push([spline(...near.map(v => v[0]), u), spline(...near.map(v => v[1]), u), T[q] + (T[q + 1] - T[q]) * u]); }
       pts.push([...tip, T[5]]);
+      pts.forEach((p, q) => { pts[q] = bend(p); });
       const L = [0]; for (let q = 1; q < pts.length; q++) L.push(L[q - 1] + Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]));
       return { pts, L };
     });
     const flow = Math.round(N * 0.86), r = Math.max(3.2, S * 0.0085), u0 = Float32Array.from({ length: flow }, () => rnd()), off = Float32Array.from({ length: flow }, () => rnd() * 2 - 1), pace = Float32Array.from({ length: n }, () => 0.022 + 0.014 * rnd());
     const at = (i, t, o) => {
-      const k = i % n, { pts, L } = roads[k], v = ((u0[i] + t * pace[k]) % 1) ** 0.68 * L[L.length - 1];  // veloce in alto, più lenta verso la foce
+      const k = i % n, { pts, L } = roads[k], v = ((u0[i] + t * pace[k]) % 1) ** 0.68 * L[L.length - 1];  // veloce all'inizio, più lenta verso la foce
       let lo = 0, hi = L.length - 1;
       while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= v) lo = m; else hi = m; }
       const f = (v - L[lo]) / (L[hi] - L[lo] || 1), [ax, ay, ta] = pts[lo], [bx, by, tb] = pts[hi], l = Math.hypot(bx - ax, by - ay) || 1, far = v / L[L.length - 1];
@@ -416,7 +421,7 @@ const IMG = {
       const [x, y, gap, green] = isles[i % isles.length], e = Math.min(gap, S * 0.09);
       return { x: x + gauss(g) * e * 0.11, y: y + gauss(g) * e * 0.24, r: r * (0.7 + 0.5 * g()), a: 0.6, c: 0, g: green ? VERDE : 2.98 };
     });
-    f.hop = S * 0.4;
+    f.hop = S * 0.4; f.hopx = Math.min(f.hop, w * 0.25);  // più corto della distanza fra foce e sorgente anche su schermi alti e stretti
     f.move = (i, t, o) => { const s = f.s[i]; if (s > 0) at(s - 1, t, o); else { o[0] = f.x[i]; o[1] = f.y[i]; } };
     return f;
   },

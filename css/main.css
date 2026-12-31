@@ -532,6 +532,13 @@ html:not(.js) .js-only { display: none !important; }
 .portfolio .card__role { margin-top: 0.4rem; }
 .carta .portfolio #prj-tesi .card__title { font-size: clamp(1.125rem, 1.5vw, 1.375rem); line-height: 1.25; }
 .carta .portfolio .sec { min-height: 100svh; }
+/* la scheda è larga quanto il suo testo: la polvere si scosta solo da lì */
+.carta .portfolio .card { max-width: 34rem; }
+.portfolio #chi .blk { max-width: 38rem; margin: 0 0 1.75rem; font-size: 1.125rem; line-height: 1.6; }
+#migrazioni h2 .riga { display: block; width: fit-content; }
+@media (min-width: 64rem) { #migrazioni h2 .riga { margin-inline: auto; } }
+.carta #migrazioni h2 { max-width: none; }
+@media (max-width: 30rem) { .carta:lang(en) #migrazioni h2, :lang(en) .carta #migrazioni h2 { font-size: min(2.5rem, 8.8vw); } }
 .tenda { interpolate-size: allow-keywords; }
 .tenda > summary { display: flex; align-items: baseline; gap: 0.75rem; list-style: none; cursor: pointer; }
 .tenda > summary::-webkit-details-marker { display: none; }
@@ -556,7 +563,8 @@ html:not([data-motion="static"]) .tenda[open]::details-content { height: auto; }
   /* altezza d'inizio fissa: aprendo una tendina il titolo resta fermo */
   .carta .portfolio .sec:not(.sec--apertura, #contatto) { padding-top: var(--alto, 16svh); padding-bottom: 9vh; }
   .carta .portfolio .sec:not(.sec--apertura, #contatto) .sec__rest { margin-top: 2.25rem; }
-  .portfolio #migrazioni { --alto: 34svh; }
+  .portfolio #migrazioni { --alto: 22svh; }
+  .carta .portfolio :is(#migrazioni, #elezioni, #foresight).sec { padding-bottom: 26vh; }
   .portfolio :is(#foresight, #eventi) { --alto: 22svh; }
   .carta .portfolio #capacita .sec__rest { width: 60%; }
   .carta .portfolio #capacita .names { grid-template-columns: 1fr 1fr; column-gap: 3rem; align-items: start; }
@@ -564,6 +572,8 @@ html:not([data-motion="static"]) .tenda[open]::details-content { height: auto; }
   .carta .portfolio :is(#migrazioni, #eventi, #altre) .tenda--sec > summary { width: auto; }
   .carta .portfolio #elezioni h2 { max-width: 6em; }
   .carta .portfolio :is(#migrazioni, #eventi) .voci { margin-inline: auto; }
+  .carta .portfolio #eventi :is(.sub, .cards) { width: min(58rem, 76%); margin-inline: auto; }
+  .carta .portfolio #eventi .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem 3rem; }
   .carta .portfolio #altre .voci { margin-left: 30%; }
 }
 
