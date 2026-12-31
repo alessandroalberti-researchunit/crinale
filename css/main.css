@@ -248,7 +248,6 @@ html[data-motion="static"] .entry:hover { transform: none; }
    nello stato iniziale e tutti i pannelli in chiaro (D16). */
 html:not(.js) .js-only { display: none !important; }
 .demo { container-type: inline-size; max-width: 62rem; margin-top: 2.75rem; border: 1px solid var(--ink); background: var(--bg); box-shadow: 7px 7px 0 var(--rule); scroll-margin-top: calc(var(--head-h) + var(--band-min) + 1rem); }
-#ingressi { scroll-margin-top: calc(var(--head-h) + 1rem); }
 .demo__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--ink); background: var(--surface); }
 .demo__title { font-size: 1.1875rem; letter-spacing: -0.01em; }
 .demo__flag { font: 700 0.6875rem/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.3rem 0.55rem; border: 1.5px dashed var(--ink); background: var(--bg); }
@@ -402,7 +401,7 @@ html:not(.js) .js-only { display: none !important; }
   .carta .progress a span { position: absolute; left: 2rem; opacity: 0; padding: 0.25rem 0.7rem; border-radius: 1rem; background: var(--ink); color: var(--bg); white-space: nowrap; pointer-events: none; transition: opacity 200ms ease; }
   .carta .progress a:hover span, .carta .progress a:focus-visible span { opacity: 1; }
   .carta .progress a[aria-current]:not(:hover, :focus-visible) span { opacity: 1; left: 2.1rem; top: 50%; padding: 0.5rem 0.2rem; background: var(--bg); color: var(--ink); writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg); transition: none; }
-  .carta .progress li:is(:nth-child(2), :nth-child(7)) { margin-bottom: 0.9rem; }
+  .carta .progress li:is(:nth-child(3), :nth-child(8)) { margin-bottom: 0.9rem; }
   /* al passaggio (o con la tastiera) l'indice si apre e mostra i nomi di tutte le sezioni (L7) */
   .carta .progress:is(:hover, :has(:focus-visible)) { padding-right: 0.6rem; background: var(--bg); box-shadow: 0 12px 40px color-mix(in srgb, var(--ink) 18%, transparent); }
   .carta .progress:is(:hover, :has(:focus-visible)) a span,
@@ -446,13 +445,14 @@ html:not(.js) .js-only { display: none !important; }
 .carta .sec--apertura .sec__head { position: relative; display: grid; grid-template-rows: 1fr auto auto 1fr auto; justify-items: center; max-width: none; margin: 0; min-height: calc(100svh - var(--head-h)); padding-bottom: 2.6rem; text-align: center; }
 .carta .sec--apertura .eyebrow { display: none; }
 .carta .sec--apertura h1 { grid-row: 2; max-width: 7.2em; font-size: clamp(2.25rem, min(8.6svh, 5.6vw), 5.25rem); }
-.carta .sec--apertura .lede { grid-row: 3; max-width: 25ch; margin-top: 1.1rem; font-size: clamp(1.0625rem, min(2.6svh, 1.7vw), 1.5rem); }
+.carta .sec--apertura .lede { grid-row: 3; max-width: none; margin-top: 1.1rem; font-size: clamp(1.0625rem, min(2.6svh, 1.7vw), 1.5rem); }
 .carta .start { grid-row: 4; align-self: start; margin-top: 0.6rem; justify-content: center; }
 .carta .sec--apertura .transparency { grid-row: 5; align-self: end; width: min(100%, 44rem); margin: 0; padding: 1rem 0 0; border: 0; background: none; font-size: 0.75rem; line-height: 1.45; max-width: none; text-align: center; }
 .carta .sec--apertura .transparency .k { display: block; margin: 0 0 0.2rem; }
-.sec--apertura .transparency .riga { display: block; text-wrap: balance; }
+.sec--apertura .riga { display: block; text-wrap: balance; }
 .carta .sec--apertura .sec__rest { max-width: 40rem; margin: 6vh 0 0 auto; }
 .carta .sec--apertura .blk { font-size: 1.25rem; line-height: 1.5; margin-top: 2rem; }
+.carta #ricerche :is(.sec__head, .sec__rest) { max-width: 40rem; margin-left: auto; }
 .carta .entries { display: block; }
 .carta .entry { height: auto; padding: 1.1rem 0; border: 0; background: none; }
 .carta .entry:hover { transform: translateX(-0.75rem); box-shadow: none; }
@@ -468,7 +468,7 @@ html:not(.js) .js-only { display: none !important; }
 .carta #interne .cards, .carta #altre .cards { display: block; }
 .carta :is(#interne, #altre) .card { margin-bottom: 3.5rem; }
 .carta #interne .card { width: min(100%, 35rem); }
-/* contatto: recapiti dentro l'anello che si richiude */
+/* contatto: recapiti sotto la montagna, accanto al fiume */
 .carta #contatto { display: grid; place-content: center; min-height: 100svh; text-align: center; }
 .carta #contatto .sec__grid { max-width: 40rem; }
 .carta #contatto h2 { max-width: none; }
@@ -591,7 +591,7 @@ html:not([data-motion="static"]) .tenda[open]::details-content { height: auto; }
 @media (max-width: 63.99rem) {
   .carta .sec--apertura .transparency { font-size: 0.6875rem; }
 }
-/* contatto: trasparenza e nota ai lati, l'anello si chiude sotto i recapiti */
+/* contatto: trasparenza e nota ai lati, il fiume passa sotto i recapiti */
 @media (min-width: 80rem) and (min-height: 44rem) and (min-aspect-ratio: 3/2) {
   .carta #contatto { position: relative; min-height: calc(100svh - var(--head-h) - 1.5rem); }
   .carta #contatto :is(.transparency, .blocks) { position: absolute; bottom: 1.5rem; width: 15rem; margin: 0; text-align: left; font-size: 0.875rem; line-height: 1.5; }

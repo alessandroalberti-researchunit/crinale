@@ -1,4 +1,4 @@
-// Forme del liquido (spec sito-liquido, L2 e L3): segni ad anello e mappe a bordo pagina.
+// Forme del liquido (spec sito-liquido, L2 e L3): crinali e mappe a bordo pagina.
 // Ogni forma assegna alle stesse N gocce posizione, raggio, densità e quota di colore, in pixel della finestra.
 import { CARTA } from "./carta-data.js";
 
@@ -47,51 +47,60 @@ function onRidge(u) {
 // Le gocce sono ordinate per angolo: passando da una forma all'altra il liquido scorre senza incroci caotici.
 function pack(drops, cx, cy, meta) {
   const list = drops.map(d => ({ ...d, ang: Math.atan2(d.x - cx, cy - d.y) })).sort((a, b) => a.ang - b.ang);
-  const f = { ...meta, cx, cy, x: new Float32Array(N), y: new Float32Array(N), r: new Float32Array(N), a: new Float32Array(N), c: new Float32Array(N), s: new Float32Array(N) };
+  const f = { ...meta, cx, cy, x: new Float32Array(N), y: new Float32Array(N), r: new Float32Array(N), a: new Float32Array(N), c: new Float32Array(N), s: new Float32Array(N), g: new Float32Array(N) };
   list.forEach((d, i) => {
     f.x[i] = d.x; f.y[i] = d.y; f.r[i] = d.r; f.a[i] = d.a ?? 0.26; f.c[i] = d.c || 0;
-    f.s[i] = d.s || 0;
+    f.s[i] = d.s || 0; f.g[i] = d.g || 0;
   });
   return f;
 }
 
-// Segno ad anello: un tratto che va dal filo alla macchia, filamenti con la goccia in punta, schizzi. Disegno originale, ricavato dal seme.
-export function sign(seed, cx, cy, R, color) {
-  const rnd = rng(seed), waves = [2, 3, 5].map(k => [k, rnd() * TAU, (0.008 + rnd() * 0.014) * (3 / k)]);
-  const first = rnd() * TAU, blots = [[0, 0.34, 0.1], [2.3, 0.2, 0.06], [3.9, 0.42, 0.075]].map(([t, w, h]) => [first + t + (rnd() - 0.5) * 0.7, w, h]);
-  const near = (t, c) => Math.abs(((t - c + Math.PI * 3) % TAU + TAU) % TAU - Math.PI);
-  const edge = t => R * (1 + waves.reduce((s, [k, p, a]) => s + a * Math.sin(k * t + p), 0));
-  const thick = t => R * (Math.max(0.0075, 2.6 / R) + blots.reduce((s, [c, w, h]) => s + h * Math.exp(-((near(t, c) / w) ** 2)), 0) * (0.72 + 0.28 * Math.sin(t * 23 + 2 * Math.sin(t * 9))));
-  const drops = [], put = (t, rr, r, a, c) => drops.push({ x: cx + rr * Math.sin(t), y: cy - rr * Math.cos(t), r, a: clamp(a, 0.01, 0.9), c });
-  const ARMS = 34, M = 20, SPOTS = 40, D = 1.25;
-  for (let k = 0; k < ARMS; k++) {
-    const b = blots[[0, 0, 1, 2, 2][k % 5]], t0 = b[0] + gauss(rnd) * b[1] * 0.75, out = rnd() < 0.72 ? 1 : -1, len = R * (0.07 + 0.24 * rnd() ** 1.5) * (out > 0 ? 1 : 0.6);
-    const lean = (rnd() - 0.5) * 0.16, root = edge(t0) + out * thick(t0) * 0.6, fat = 0.7 + rnd() * 0.6;
-    for (let j = 0; j < M; j++) {
-      const u = j / (M - 1), r = Math.max(3, R * fat * (0.026 * (1 - u) ** 2 + 0.0095 + (u > 0.88 ? 0.009 : 0)));
-      put(t0 + lean * u * u, root + out * len * u, r, (D * len) / (M * r * 1.07), u * 0.7);
-    }
+// Fiume: nasce sotto le vette (su computer accanto al titolo), aggira i testi, passa al centro e si allarga verso valle. Le gocce avanzano di area in area,
+// quindi corrono dove il letto è stretto e rallentano dove è largo, con la stessa densità ovunque.
+const WET = 10;  // da questa quota in su una goccia appartiene al fiume
+function stream(w, h, wide, S) {
+  const g = clamp(w / 1440, 1, 1.25), K = wide
+    ? [[-226, -152], [-262, -112], [-246, -56], [-268, 4], [-322, 62], [-330, 124], [-296, 180], [-306, 232], [-256, 285], [-150, 324], [-30, 350], [48, 390], [48, 445], [0, Math.max(560, h * 0.6)]].map(([x, y]) => [w / 2 + x * g, h / 2 + y])
+    : [[0.5, 0.245], [0.545, 0.268], [0.53, 0.295], [0.45, 0.315], [0.43, 0.345], [0.54, 0.385], [0.58, 0.415], [0.48, 0.445], [0.42, 0.475], [0.5, 0.51], [0.52, 0.56]].map(([x, y]) => [x * w, y * h]);
+  const n = 740, SEG = 40, lanes = 7, path = [], rnd = rng(43), spline = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
+  for (let k = 0; k < K.length - 1; k++) for (let j = 0; j < SEG; j++) { const q = [K[Math.max(0, k - 1)], K[k], K[k + 1], K[Math.min(K.length - 1, k + 2)]]; path.push([0, 1].map(m => spline(...q.map(v => v[m]), j / SEG))); }
+  const wideAt = u => S * (0.0055 + (wide ? 0.031 : 0.028) * u ** 1.5), cum = [0], last = path.length - 1;  // semilarghezza del letto
+  for (let k = 1; k <= last; k++) cum.push(cum[k - 1] + 2 * wideAt(k / last) * Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]));
+  const u = Float32Array.from({ length: n }, () => rnd()), off = Float32Array.from({ length: n }, (_, i) => ((i % lanes) / (lanes - 1)) * 2 - 1 + gauss(rnd) * 0.06), r = Math.max(3.8, S * 0.0095);
+  const flow = (i, t, o) => {
+    const v = ((u[i] + t * 0.018) % 1) * cum[last];
+    let lo = 0, hi = last;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= v) lo = m; else hi = m; }
+    const f = (v - cum[lo]) / (cum[hi] - cum[lo]), [ax, ay] = path[lo], [bx, by] = path[hi], l = Math.hypot(bx - ax, by - ay) || 1, p = (lo + f) / last;
+    const d = wideAt(p) * (off[i] + 0.16 * Math.sin(p * 34 - t * 0.6 + off[i] * 2.5));
+    o[0] = ax + (bx - ax) * f - ((by - ay) / l) * d; o[1] = ay + (by - ay) * f + ((bx - ax) / l) * d;
+  };
+  // punto sulla riva: u lungo il corso, lato, distanza dal bordo dell'acqua
+  const bank = (v, side, gap) => { const k = Math.min(last - 1, Math.floor(v * last)), [ax, ay] = path[k], [bx, by] = path[k + 1], l = Math.hypot(bx - ax, by - ay) || 1, d = side * (wideAt(v) * 1.15 + gap); return [ax - ((by - ay) / l) * d, ay + ((bx - ax) / l) * d]; };
+  return { n, r, bank, a: amp(cum[last], r, 0.85, n), flow, hop: (K.at(-1)[1] - K[0][1]) * 0.5 };
+}
+
+// Erba e ciottoli sulle rive, alberi sui pendii. La quota g sceglie il pigmento (vedi PIGMENTS in liquid.js) e la sua forza.
+const VERDE = 1.9, MINERALS = [2.85, 3.85, 4.85, 5.85];
+function flora(w, h, wide, S, bank) {
+  const rnd = rng(59), out = [], put = (x, y, r, a, g) => out.push({ x, y, r: Math.max(2.6, r), a, c: 0, s: 0, g });
+  for (let k = 0; k < 18; k++) {
+    const [x, y] = bank(0.1 + 0.8 * ((k + rnd()) / 18), k % 2 ? 1 : -1, S * (0.008 + 0.022 * rnd())), H = S * (0.016 + 0.02 * rnd());
+    for (let b = -1; b <= 1; b++) for (let j = 0; j < 3; j++) { const u = j / 2; put(x + b * H * (0.12 + 0.42 * u * u), y - H * u * (b ? 0.8 : 1.1), S * 0.0062 * (1.2 - 0.6 * u), 0.8, k % 5 === 3 ? 5.85 : VERDE); }
   }
-  for (let k = 0; k < SPOTS; k++) {  // gocce staccate, lanciate oltre i filamenti
-    const b = blots[k % 3], t = b[0] + gauss(rnd) * b[1], s = rnd();
-    put(t, edge(t) + (rnd() < 0.75 ? 1 : -0.6) * (thick(t) + R * (0.08 + 0.2 * s)), Math.max(3, R * (0.018 - 0.01 * s)), 0.9, 0.8);
+  for (let k = 0; k < 12; k++) { const [x, y] = bank(0.15 + 0.8 * rnd(), k % 2 ? -1 : 1, S * (0.006 + 0.03 * rnd())); for (let j = 0; j < 3; j++) put(x + gauss(rnd) * S * 0.003, y + gauss(rnd) * S * 0.002, S * 0.007, 0.9, MINERALS[k % 3]); }
+  for (const [tx, ty, z] of wide ? [[0.145, 0.7, 1], [0.168, 0.66, 0.8], [0.19, 0.71, 1.15], [0.212, 0.64, 0.75], [0.7, 0.67, 0.8], [0.725, 0.73, 1.1], [0.752, 0.69, 0.9], [0.782, 0.76, 1.2], [0.81, 0.72, 0.85]] : [[0.08, 0.425, 1], [0.15, 0.405, 0.8], [0.21, 0.435, 1.1], [0.75, 0.4, 0.8], [0.82, 0.435, 1.1], [0.9, 0.445, 1]]) {
+    const H = S * 0.07 * z, x = tx * w, y = ty * h;
+    for (let j = 0; j < 18; j++) { const u = j / 17, tier = (u * 4) % 1, half = H * 0.34 * (0.12 + 0.88 * u) * (0.45 + 0.55 * tier); put(x + (rnd() * 2 - 1) * half, y - H * (1 - u), S * 0.0085, 0.85, j % 6 === 5 ? 5.85 : VERDE); }
+    for (let j = 0; j < 2; j++) put(x, y + H * (0.05 + 0.07 * j), S * 0.005, 0.9, 3.8);
   }
-  // Il corpo: più gocce dove il tratto è largo, densità corretta perché il filo e la macchia siano pieni allo stesso modo.
-  const body = N - drops.length, bins = 720, cum = [];
-  let sum = 0;
-  for (let k = 0; k < bins; k++) cum.push(sum += thick((k / bins) * TAU) + R * 0.012);
-  for (let i = 0, k = 0; i < body; i++) {
-    const v = ((i + rnd()) / body) * sum;
-    while (k < bins - 1 && cum[k] < v) k++;
-    const t = ((k + rnd()) / bins) * TAU, T = thick(t), r = clamp(T * 1.1, Math.max(3.5, R * 0.014), R * 0.036), dens = (body * (T + R * 0.012)) / (sum * (TAU / bins) * R);
-    put(t, edge(t) + (rnd() * 2 - 1) * Math.max(0, T - r * 0.4), r, D / (dens * r * Math.min(1.07, (Math.PI * r) / (6 * T))), 0);
-  }
-  return pack(drops, cx, cy, { color, kind: "segno" });
+  return out;
 }
 
 // Il crinale dell'apertura: due vette, versanti in ombra più spessi, speroni a pennello, crinali lontani. Disegno originale.
 // run(i, reach, o) serve all'ingresso: l'inchiostro parte dalla vetta e scende sui due lati fino alla quota reach (0 a 1).
-export function mountain(w, h, wide, color) {
+// Con river (sezione contatto) una parte delle gocce scorre lento in un fiume che scende a valle, con erba, alberi e vene minerali.
+export function mountain(w, h, wide, color, river) {
   const rnd = rng(17), S = wide ? h : Math.min(h * 0.75, w * 1.15), px = list => list.map(([x, y]) => [x * w, y * h]);
   const rough = (P, k, n) => { for (; n > 0; n--) P = P.flatMap((a, i) => { if (!i) return [a]; const b = P[i - 1], d = (rnd() - 0.5) * k; return [[(a[0] + b[0]) / 2 - (a[1] - b[1]) * d, (a[1] + b[1]) / 2 + (a[0] - b[0]) * d], a]; }); return P; };
   const crest = rough(px(wide
@@ -112,9 +121,14 @@ export function mountain(w, h, wide, color) {
   }
   for (const P of wide ? [[[-0.03, 0.5], [0.05, 0.41], [0.1, 0.36], [0.15, 0.42], [0.2, 0.47]], [[0.82, 0.41], [0.87, 0.35], [0.92, 0.29], [0.96, 0.35], [1.03, 0.4]]] : [[[-0.05, 0.25], [0.05, 0.21], [0.14, 0.255]], [[0.82, 0.235], [0.92, 0.185], [1.05, 0.24]]])
     strokes.push({ P: rough(px(P), 0.32, 3), T: () => S * 0.0024, s: () => (P[0][0] < 0.5 ? -0.8 : 0.8), c: 1 });
-  const drops = [], thin = Math.max(1.5, S * 0.004), D = 1.3;
-  const put = (x, y, r, a, c, s) => drops.push({ x, y, r, a: clamp(a, 0.01, 0.9), c, s });
-  for (let k = 0; k < 30; k++) { const s = (rnd() * 2 - 1) * 0.9, [x, y] = place(s); put(x + gauss(rnd) * S * 0.05, y + (rnd() - 0.35) * S * 0.16, Math.max(3, S * (0.004 + 0.006 * rnd())), 0.9, 0.6, s); }
+  if (river) for (const k of strokes) k.c *= 0.2;  // il colore pieno resta all'acqua
+  const drops = [], thin = Math.max(1.5, S * 0.004), D = 1.3, water = river ? stream(w, h, wide, S) : null;
+  const put = (x, y, r, a, c, s, g) => drops.push({ x, y, r, a: clamp(a, 0.01, 0.9), c, s, g });
+  // vene minerali: un tratto ogni quattro speroni e alcune fasce della cresta
+  const ore = (k, u) => { if (!river || k.c > 0.15) return 0; if (!k.below) { const n = strokes.indexOf(k); return n % 4 === 1 ? MINERALS[(n >> 2) % 4] : 0; } const v = Math.sin(u * 47 + 1.3); return v > 0.62 ? MINERALS[Math.floor((u * 47 + 1.3) / TAU) % 4] : 0; };
+  for (let k = 0; k < 30; k++) { const s = (rnd() * 2 - 1) * 0.9, [x, y] = place(s); put(x + gauss(rnd) * S * 0.05, y + (rnd() - 0.35) * S * 0.16, Math.max(3, S * (0.004 + 0.006 * rnd())), 0.9, river ? 0.1 : 0.6, s); }
+  if (water) for (let k = 0; k < water.n; k++) { const o = [0, 0]; water.flow(k, 0, o); drops.push({ x: o[0], y: o[1], r: water.r, a: water.a, c: 1, s: WET + k }); }
+  if (water) drops.push(...flora(w, h, wide, S, water.bank));
   // le gocce si dividono in proporzione all'inchiostro steso, la densità è corretta per avere tratti pieni a ogni spessore
   const cells = [];
   let sum = 0;
@@ -124,9 +138,10 @@ export function mountain(w, h, wide, color) {
     const v = ((i + rnd()) / M) * sum;
     while (j < cells.length - 1 && cells[j][0] < v) j++;
     const [, k, L, u0, du, T] = cells[j], u = clamp(u0 + (rnd() - 0.5) * du), [x, y] = at(k.P, L, u * L.at(-1)), r = clamp(T * 1.15, Math.max(3.2, S * 0.0055), S * 0.014), room = Math.max(0, T - r * 0.4);
-    put(x, y + (k.below ? rnd() * 2 * room : (rnd() * 2 - 1) * room), r, D / (((M * (T + thin)) / sum) * r * Math.min(1.07, (Math.PI * r) / (6 * T))), k.c, k.s(u));
+    put(x, y + (k.below ? rnd() * 2 * room : (rnd() * 2 - 1) * room), r, D / (((M * (T + thin)) / sum) * r * Math.min(1.07, (Math.PI * r) / (6 * T))), k.c, k.s(u), ore(k, u));
   }
   const f = pack(drops, w / 2, h * (wide ? 0.5 : 0.3), { color, kind: "segno" });
+  if (water) { f.hop = water.hop; f.move = (i, t, o) => { if (f.s[i] >= WET) water.flow(f.s[i] - WET, t, o); else { o[0] = f.x[i]; o[1] = f.y[i]; } }; }
   f.run = (i, reach, o) => { const s = f.s[i]; if (Math.abs(s) <= reach) { o[0] = f.x[i]; o[1] = f.y[i]; } else { const p = place(Math.sign(s) * reach); o[0] = p[0]; o[1] = p[1]; } };
   return f;
 }
@@ -297,10 +312,10 @@ const IMG = {
 export function buildForms(ids, w, h, colors) {
   const wide = w >= 1024, unit = h / CARTA.h, forms = {};
   forms["segno:apertura"] = mountain(w, h, wide, "ink");
-  forms["mappa:apertura"] = map({ at: [200, 224], to: wide ? [w * 0.2, h * 0.53] : [w * 0.5, h * 0.27], scale: unit * (wide ? 1.12 : 0.42), color: "ink", fn: places });
+  forms["mappa:ricerche"] = map({ at: [200, 224], to: wide ? [w * 0.2, h * 0.53] : [w * 0.5, h * 0.27], scale: unit * (wide ? 1.12 : 0.42), color: "ink", fn: places });
   forms["mappa:interne"] = map({ at: [222, 205], to: [w * (wide ? 0.8 : 0.5), h * (wide ? 0.52 : 0.27)], scale: unit * (wide ? 1.75 : 0.95), color: "interne", fn: vein(2.4, 9) });
   forms["mappa:interne2"] = map({ at: PLACES.interne, to: [w * (wide ? 0.86 : 0.7), h * (wide ? 0.5 : 0.2)], scale: unit * (wide ? 3.1 : 1.5), color: "interne", fn: vein(1.7, 13) });
-  forms["segno:contatto"] = sign(29, w / 2, h * (wide ? 0.53 : 0.305), wide ? Math.min(h * 0.4, w * 0.33) : Math.min(w * 0.38, h * 0.14), "ink");
+  forms["segno:contatto"] = mountain(w, h, wide, "acqua", true);
   for (const [name, make] of Object.entries(IMG)) if (ids.includes(name.replace(/\d$/, ""))) forms["forma:" + name] = make(w, h, wide);
   return forms;
 }

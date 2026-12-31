@@ -6,17 +6,19 @@
 import { CARTA } from "./carta-data.js";
 import { N, buildForms, clamp, rng } from "./scenes.js";
 
-const DRY_MAX = 24, FLOATS = 5, GRAINS = 48;  // granelli al massimo per goccia
+const DRY_MAX = 24, FLOATS = 6, GRAINS = 48;  // granelli al massimo per goccia
 const MORPH = 1, PULSE = 3.4;  // secondi: durata della trasformazione, periodo della pulsazione
-const TOKENS = ["ink", "interne", "migrazioni", "elezioni", "politica", "foresight"].flatMap(k => ["l-" + k, "l-" + k + "-b"]);
+const TOKENS = ["ink", "interne", "migrazioni", "elezioni", "politica", "foresight", "acqua", "verde", "ametista"].flatMap(k => ["l-" + k, "l-" + k + "-b"]);
+// Pigmenti oltre ai due colori della forma: verde, ocra, terra di Siena, ametista, malachite. Parte intera = pigmento, decimali = forza.
+const PIGMENTS = ["verde", "foresight", "interne", "ametista", "migrazioni"];
 const DRY = "h1, h2, h3.sub, .eyebrow, .lede, .transparency, .start, .blk, .entry, .hub__row, .demo, .card, .cap, .names summary, .tenda__testo, .voci > div, .contact li, .foot";
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 
 const VS = `#version 300 es
 precision highp float; precision highp int;
-layout(location=0) in vec4 d; layout(location=1) in float c;
-uniform vec2 uView; uniform float uTime, uPx, uLift, uVeil, uGrain; uniform vec3 uInk, uAcc;
+layout(location=0) in vec4 d; layout(location=1) in float c; layout(location=2) in float g0;
+uniform vec2 uView; uniform float uTime, uPx, uLift, uVeil, uGrain; uniform vec3 uInk, uAcc, uPig[${PIGMENTS.length}];
 uniform vec4 uDry[${DRY_MAX}]; uniform int uDryN; out vec4 v; flat out float turn;
 uint s;
 float rnd() { s = s * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return float(((w >> 22u) ^ w) >> 8) / 16777215.; }
@@ -34,7 +36,9 @@ void main() {
   gl_Position = vec4(p.x / uView.x * 2. - 1., 1. - p.y / uView.y * 2., 0., 1.);
   gl_PointSize = max(1.2, uPx * (1.7 + 4.3 * g * g * g) * mix(1., .75, far)); turn = q * 7.; gl_PointSize = max(1.2, gl_PointSize);
   float a = mix(.75, 1., rnd()) * mix(1., .6, far) * mix(1., .05, uVeil);  // con il velo l'immagine è tenue e uniforme dietro al testo
-  v = vec4(clamp(mix(uInk, uAcc, clamp(c + (k - .5) * .3, 0., 1.)) * (.9 + .18 * rnd()), 0., 1.) * a, a);
+  vec3 hue = mix(uInk, uAcc, clamp(c + (k - .5) * .3, 0., 1.));
+  if (g0 >= 1.) hue = mix(hue, uPig[int(g0) - 1], fract(g0));
+  v = vec4(clamp(hue * (.9 + .18 * rnd()), 0., 1.) * a, a);
 }`;
 const FS = `#version 300 es
 precision mediump float; in vec4 v; flat in float turn; out vec4 o;
@@ -75,7 +79,8 @@ export function initStage() {
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, FLOATS * 4, 0);
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, FLOATS * 4, 16);
-  gl.vertexAttribDivisor(0, 1); gl.vertexAttribDivisor(1, 1);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, FLOATS * 4, 20);
+  gl.vertexAttribDivisor(2, 1); gl.vertexAttribDivisor(0, 1); gl.vertexAttribDivisor(1, 1);
 
   const button = document.querySelector(".motion");
   const rnd = rng(5), lag = Float32Array.from({ length: N }, () => 5 + rnd() * 7), late = Float32Array.from({ length: N }, () => rnd() * 0.3);
@@ -102,7 +107,7 @@ export function initStage() {
   // Ogni immagine entra quando il suo elemento supera la linea posta al 62% della finestra.
   const measure = () => {
     const y0 = window.scrollY, top = el => el.getBoundingClientRect().top + y0;
-    frames = [{ s: -1e9, form: "segno:" + ids[0] }, { s: h * 0.9, form: "mappa:" + ids[0] }];
+    frames = [{ s: -1e9, form: "segno:" + ids[0] }];
     sections.forEach((sec, i) => {
       if (!i) return;
       const key = ["forma:", "mappa:", "segno:"].map(k => k + sec.id).find(k => forms[k]);
@@ -110,7 +115,7 @@ export function initStage() {
       const demo = sec.querySelector(".demo");
       if (key && demo && forms[key + "2"]) frames.push({ s: top(demo), form: key + "2" });
     });
-    bands = sections.map((sec, i) => [i ? top(sec) : -1e9, top(sec.querySelector(i ? ".sec__head" : ".sec__rest"))]);
+    bands = sections.map((sec, i) => [i ? top(sec) : -1e9, top(i ? sec.querySelector(".sec__head") : sec.querySelector(".sec__rest :is(h2, .blk)") || sections[1])]);
     const range = document.createRange();
     rects = [...document.querySelectorAll(DRY)].filter(el => !el.checkVisibility || el.checkVisibility()).map(el => {
       let b = el.getBoundingClientRect();
@@ -155,13 +160,15 @@ export function initStage() {
         const dx = x - pointer.x, dy = y - pointer.y, q = dx * dx + dy * dy;
         if (q < 8100) { const k = Math.exp(-q / 1800), l = Math.sqrt(q) + 1; x += (dx / l) * 30 * k + pointer.vx * 26 * k; y += (dy / l) * 30 * k + pointer.vy * 26 * k; }
       }
-      const k = fresh || !live || (b.move && Math.abs(x - px[i]) > w * 0.6) ? 1 : 1 - Math.exp(-dt * lag[i] * (opening ? 2.4 : morph < 1 ? 2 : 1));
+      const k = fresh || !live || (b.move && (Math.abs(x - px[i]) > w * 0.6 || Math.abs(y - py[i]) > (b.hop || 1e9))) ? 1 : 1 - Math.exp(-dt * lag[i] * (opening ? 2.4 : morph < 1 ? 2 : 1));
       px[i] += (x - px[i]) * k; py[i] += (y - py[i]) * k;
       // Pulsazione: un'onda attraversa la forma, più rapida a gonfiarsi che a distendersi.
       const beat = drift * (1 - swirl) * (Math.exp(1.2 * Math.sin(clock * 6.2832 / PULSE - (bx + by * 0.6) / S * 2.2)) - 1);
       let r = lerp(from[o + 2], br, e) * (1 + 0.45 * swirl + 0.04 * beat - 0.03 * drift * (1 - swirl)), c = lerp(from[o + 4], b.c[i], e);
       if (litK > 0.01) for (const [p, tinted] of places) { const q = Math.exp(-((bx - p[0]) ** 2 + (by - p[1]) ** 2) / 4200) * litK; r *= 1 + q * (b.labs && tinted ? 0.35 : 0.7); if (tinted) c = Math.max(c, q); }
       data[o] = px[i]; data[o + 1] = py[i]; data[o + 2] = r; data[o + 3] = lerp(from[o + 3], b.a[i], e) * (1 + 0.5 * swirl); data[o + 4] = c;
+      // il pigmento sfuma nella trasformazione: vale quello della forma nuova, o quello di partenza se la nuova non ne ha
+      const g = b.g ? b.g[i] : 0, g1 = from[o + 5]; data[o + 5] = Math.floor(g || g1) + lerp(g1 % 1, g % 1, e);
     }
     fresh = false;
   };
@@ -198,7 +205,7 @@ export function initStage() {
     gl.uniform1i(u.uDryN, dry.length / 4); if (dry.length) gl.uniform4fv(u.uDry, dry);
     gl.uniform2f(u.uView, w, h); gl.uniform1f(u.uPx, canvas.width / w); gl.uniform1f(u.uTime, clock); gl.uniform1f(u.uVeil, veil());
     gl.uniform1f(u.uLift, morph < 1 ? Math.sin(Math.PI * morph) : 0); gl.uniform1f(u.uGrain, (w < 1024 ? 1 : 0.62) * quality);
-    gl.uniform3fv(u.uInk, tint.slice(0, 3)); gl.uniform3fv(u.uAcc, tint.slice(3));
+    gl.uniform3fv(u.uInk, tint.slice(0, 3)); gl.uniform3fv(u.uAcc, tint.slice(3)); gl.uniform3fv(u.uPig, PIGMENTS.flatMap(k => color["l-" + k]));
     gl.drawArraysInstanced(gl.POINTS, 0, Math.round(GRAINS * quality), N);
     label();
     const [kind, id] = name.split(":");
