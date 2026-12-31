@@ -138,7 +138,7 @@ export function initStage() {
   const step = dt => {
     const b = form, live = !still(), drift = live ? 1 : 0, S = Math.min(w, h);
     if (morph < 1) morph = live ? Math.min(1, morph + dt / MORPH) : 1;
-    const swirl = morph < 1 ? Math.sin(Math.PI * morph) : 0, hue = litColor(), places = b.P ? lit.map(l => [b.P(l), !b.labs || l === hue]).filter(p => p[0]) : [];
+    const swirl = morph < 1 ? Math.sin(Math.PI * morph) : 0, hue = litColor(), glow = b.glow || 4200, places = b.lights ? lit.flatMap(l => b.lights(l).map(p => [p, true])) : b.P ? lit.map(l => [b.P(l), !b.labs || l === hue]).filter(p => p[0]) : [];
     pointer.vx *= Math.exp(-dt * 5); pointer.vy *= Math.exp(-dt * 5);
     // Ingresso: la goccia cade sulla vetta, l'inchiostro scende sui due versanti e disegna il crinale.
     const fall = clamp(intro / 0.24), reach = ease(clamp((intro - 0.2) / 0.8)), opening = intro < 1 && name === "segno:" + ids[0];
@@ -158,14 +158,14 @@ export function initStage() {
       x += u * wave; y += v * wave;
       if (live) {
         const dx = x - pointer.x, dy = y - pointer.y, q = dx * dx + dy * dy;
-        if (q < 8100) { const k = Math.exp(-q / 1800), l = Math.sqrt(q) + 1; x += (dx / l) * 30 * k + pointer.vx * 26 * k; y += (dy / l) * 30 * k + pointer.vy * 26 * k; }
+        if (q < 4600) { const k = Math.exp(-q / 1000), l = Math.sqrt(q) + 1; x += (dx / l) * 22 * k + pointer.vx * 20 * k; y += (dy / l) * 22 * k + pointer.vy * 20 * k; }
       }
       const k = fresh || !live || (b.move && (Math.abs(x - px[i]) > w * 0.6 || Math.abs(y - py[i]) > (b.hop || 1e9))) ? 1 : 1 - Math.exp(-dt * lag[i] * (opening ? 2.4 : morph < 1 ? 2 : 1));
       px[i] += (x - px[i]) * k; py[i] += (y - py[i]) * k;
       // Pulsazione: un'onda attraversa la forma, più rapida a gonfiarsi che a distendersi.
       const beat = drift * (1 - swirl) * (Math.exp(1.2 * Math.sin(clock * 6.2832 / PULSE - (bx + by * 0.6) / S * 2.2)) - 1);
       let r = lerp(from[o + 2], br, e) * (1 + 0.45 * swirl + 0.04 * beat - 0.03 * drift * (1 - swirl)), c = lerp(from[o + 4], b.c[i], e);
-      if (litK > 0.01) for (const [p, tinted] of places) { const q = Math.exp(-((bx - p[0]) ** 2 + (by - p[1]) ** 2) / 4200) * litK; r *= 1 + q * (b.labs && tinted ? 0.35 : 0.7); if (tinted) c = Math.max(c, q); }
+      if (litK > 0.01) for (const [p, tinted] of places) { const q = Math.exp(-((bx - p[0]) ** 2 + (by - p[1]) ** 2) / glow) * litK; r *= 1 + q * (b.labs && tinted ? 0.35 : 0.7); if (tinted) c = Math.max(c, q); }
       data[o] = px[i]; data[o + 1] = py[i]; data[o + 2] = r; data[o + 3] = lerp(from[o + 3], b.a[i], e) * (1 + 0.5 * swirl); data[o + 4] = c;
       // il pigmento sfuma nella trasformazione: vale quello della forma nuova, o quello di partenza se la nuova non ne ha
       const g = b.g ? b.g[i] : 0, g1 = from[o + 5]; data[o + 5] = Math.floor(g || g1) + lerp(g1 % 1, g % 1, e);

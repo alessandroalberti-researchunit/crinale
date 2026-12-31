@@ -6,6 +6,8 @@
   try { saved = window.localStorage.getItem(KEY); } catch (e) { saved = null; }
   if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
   root.classList.add("carta");
+  // In apertura la testata è nascosta (L7): qui si evita che compaia per un attimo, poi decide nav.js.
+  if (/^(#apertura)?$/.test(location.hash)) root.setAttribute("data-inizio", "");
 
   document.addEventListener("DOMContentLoaded", function () {
     var radios = document.querySelectorAll('input[name="theme"]');
@@ -25,6 +27,7 @@
   window.addEventListener("load", function () {
     window.setTimeout(function () {
       if (!document.querySelector(".stage")) root.classList.remove("carta");
+      if (!root.classList.contains("js")) root.removeAttribute("data-inizio");
     }, 2500);
   });
 })();

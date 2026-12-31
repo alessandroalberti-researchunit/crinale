@@ -9,11 +9,14 @@ export function initNav() {
   const lang = document.querySelector("a.lang");
   const langBase = lang.getAttribute("href");
   const first = sections[0].id, last = sections[sections.length - 1].id;
+  const menus = document.querySelectorAll(".menu details, .settings");
   let current = null;
 
   const set = id => {
     if (id === current || "arrivo" in root.dataset) return;
     current = id;
+    root.toggleAttribute("data-inizio", id === first);  // in apertura la testata è nascosta (L7)
+    if (id === first) menus.forEach(m => { m.open = false; });
     links.forEach((a, key) => (key === id ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")));
     lang.setAttribute("href", langBase + "#" + id);
     if (location.hash || id !== first) history.replaceState(null, "", "#" + id);
@@ -48,7 +51,7 @@ export function initNav() {
   unfold(location.hash);
   document.addEventListener("click", e => { const a = e.target.closest('a[href^="#cap-"], a[href^="#prj-"]'); if (a) unfold(a.hash); });
 
-  for (const menu of document.querySelectorAll(".menu details, .settings")) {
+  for (const menu of menus) {
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); }
     });

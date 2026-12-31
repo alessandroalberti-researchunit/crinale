@@ -21,10 +21,10 @@ a:hover { color: var(--accent); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
 
 /* etichette in monospazio */
-.k, .eyebrow, .tag, .prov, .stamp, .hub dt, .progress, .theme, .lang, .card__period, .draft, figcaption, .sec__lang, .foot {
+.k, .eyebrow, .tag, .prov, .hub dt, .progress, .theme, .lang, .card__period, .draft, figcaption, .sec__lang, .foot {
   font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.4; letter-spacing: 0.04em;
 }
-.k, .eyebrow, .tag, .stamp, .hub__label { text-transform: uppercase; }
+.k, .eyebrow, .tag, .hub__label { text-transform: uppercase; }
 .k { color: var(--ink-2); display: block; margin-top: 0.9rem; }
 
 /* salto al contenuto */
@@ -168,12 +168,10 @@ p { text-wrap: pretty; }
 .card__title { font-size: 1.1875rem; line-height: 1.2; padding-right: 0.75rem; }
 .card__title:has(span[lang]), .card__title:lang(it) { font-weight: 650; }
 .card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.75rem; }
-.stamp { display: inline-block; padding: 0.2rem 0.5rem; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 700; transform: rotate(-2deg); }
 .card__period { color: var(--ink-2); }
 .card__summary { margin-top: 0.75rem; }
 .card__role, .card__extra, .card__context { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--rule); }
 .card__role .k { display: inline; margin: 0 0.4rem 0 0; }
-.card__role--contrib { color: var(--ink-2); font-style: italic; }
 
 /* spina visiva: figure SVG statiche */
 .spine { border: 1px solid var(--ink); background: var(--bg); padding: clamp(0.75rem, 2vw, 1.5rem); }
@@ -604,6 +602,16 @@ html:not([data-motion="static"]) .tenda[open]::details-content { height: auto; }
   .carta :is(.theme label, .lang, .brand, .tags a, .foot a) { display: inline-flex; align-items: center; min-height: 2.75rem; }
 }
 /* schermi bassi e zoom forte: la testata scorre via con la pagina */
+/* In apertura la testata è nascosta e lascia il suo spazio (L7): torna dalla seconda sezione, o con la tastiera.
+   Sugli schermi bassi resta visibile, perché lì scorre via con la pagina. */
+@media (min-height: 30.01rem) {
+  .top { transition: background-color 250ms ease, border-color 250ms ease; }
+  .top > :not(.motion), .top::before, .top::after { transition: opacity 250ms ease; }
+  [data-inizio] .top:not(:has(:not(.motion):focus-visible)) { background: transparent; border-color: transparent; pointer-events: none; }
+  [data-inizio] .top:not(:has(:not(.motion):focus-visible)) > :not(.motion) { opacity: 0; pointer-events: none; }
+  [data-inizio] .top:not(:has(:not(.motion):focus-visible))::before, [data-inizio] .top:not(:has(:not(.motion):focus-visible))::after { opacity: 0; }
+  .top > .motion { pointer-events: auto; }
+}
 @media (max-height: 30rem) { .top { position: relative; } .carta .motion { position: fixed; right: 0.75rem; bottom: 0.75rem; } }
 @media print {
   .tenda::details-content { display: block !important; height: auto !important; content-visibility: visible !important; }
