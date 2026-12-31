@@ -42,7 +42,10 @@ a:hover { color: var(--accent); }
 .brand { font: 700 1.25rem/1 var(--font-display); letter-spacing: -0.02em; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; margin-right: auto; }
 .brand__mark { width: 1.5rem; height: 1rem; background: var(--ink); clip-path: polygon(0 100%, 30% 25%, 46% 55%, 68% 0, 100% 100%); }
 .brand__mark { flex: none; }
-.brand__sub { display: block; margin-top: 0.2rem; font: 500 0.75rem/1.2 var(--font-display); letter-spacing: 0; color: var(--ink-2, inherit); }
+.brand { flex: 1 1 0; min-width: 0; }
+.brand__text { display: flex; align-items: baseline; gap: 0.75rem; }
+.brand__sub { font: 400 0.8125rem/1.25 var(--font-display); letter-spacing: 0; color: var(--ink-2, inherit); }
+@media (max-width: 56rem) { .brand__text { gap: 0.6rem; align-items: center; } .brand__sub { text-wrap: balance; } }
 .menu > ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: center; }
 .menu a, .menu summary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font: 600 0.9375rem/1.2 var(--font-display); text-decoration: none; cursor: pointer; }
 .menu a:hover, .menu summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
@@ -224,8 +227,7 @@ figcaption { margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var
   .contact li { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
   .top { gap: 0 0.6rem; padding-top: 0.25rem; padding-bottom: 0.25rem; }
   .brand { padding: 0.25rem 0; font-size: 1.125rem; }
-  .brand { flex: 1 1 0; min-width: 0; }
-  .brand__sub { font-size: 0.6875rem; }
+  .brand__sub { font-size: 0.75rem; }
   .lang { padding: 0.35rem 0.1rem; }
   .theme label { padding: 0.35rem 0.45rem; }
   .menu a, .menu summary { min-height: 2.5rem; }
@@ -444,12 +446,12 @@ html:not(.js) .js-only { display: none !important; }
 
 /* apertura: titolo dentro l'anello, trasparenza sempre visibile nella prima schermata (D4) */
 .carta .sec--apertura { padding-top: 0; }
-.carta .sec--apertura .sec__head { position: relative; display: grid; grid-template-rows: 1fr auto auto 1fr auto; justify-items: center; max-width: none; margin: 0; min-height: calc(100svh - var(--head-h)); padding-bottom: 2.6rem; text-align: center; }
+.carta .sec--apertura .sec__head { position: relative; display: grid; grid-template-rows: 1fr auto auto auto 1.35fr; justify-items: center; max-width: none; margin: 0; min-height: calc(100svh - var(--head-h)); padding-bottom: 2.6rem; text-align: center; }
 .carta .sec--apertura .eyebrow { display: none; }
 .carta .sec--apertura h1 { grid-row: 2; max-width: 7.2em; font-size: clamp(2.25rem, min(8.6svh, 5.6vw), 5.25rem); }
 .carta .sec--apertura .lede { grid-row: 3; max-width: none; margin-top: 1.1rem; font-size: clamp(1.0625rem, min(2.6svh, 1.7vw), 1.5rem); }
 .carta .start { grid-row: 4; align-self: start; margin-top: 0.6rem; justify-content: center; }
-.carta .sec--apertura .transparency { grid-row: 5; align-self: end; width: min(100%, 44rem); margin: 0; padding: 1rem 0 0; border: 0; background: none; font-size: 0.75rem; line-height: 1.45; max-width: none; text-align: center; }
+.carta .sec--apertura .transparency { grid-row: 5; align-self: center; width: min(100%, 52rem); margin: 0; padding: 1rem 0 0; border: 0; background: none; font-size: clamp(1rem, min(2.5svh, 1.6vw), 1.375rem); line-height: 1.45; max-width: none; text-align: center; }
 .carta .sec--apertura .transparency .k { display: block; margin: 0 0 0.2rem; }
 .sec--apertura .riga { display: block; text-wrap: balance; }
 .carta .sec--apertura .sec__rest { max-width: 40rem; margin: 6vh 0 0 auto; }
@@ -601,7 +603,6 @@ html:not([data-motion="static"]) .tenda[open]::details-content { height: auto; }
 @media (max-width: 22rem) { .carta .menu > ul { column-gap: 0.6rem; } .carta .menu > ul > li > a, .carta .menu summary { font-size: 0.75rem; } }
 @media (max-width: 63.99rem) and (max-height: 42rem) { .carta #contatto { padding-top: 27svh; } }
 @media (max-width: 63.99rem) {
-  .carta .sec--apertura .transparency { font-size: 0.6875rem; }
 }
 /* contatto: trasparenza e nota ai lati, il fiume passa sotto i recapiti */
 @media (min-width: 80rem) and (min-height: 44rem) and (min-aspect-ratio: 3/2) {
